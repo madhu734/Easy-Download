@@ -434,8 +434,10 @@ def base_ydl_opts(
         "noprogress": True,
         "color": "no_color",
     }
-    if platform in ("youtube", "ytmusic"):
-        opts["extractor_args"] = {"youtube": {"player_client": ["default", "mweb"]}}
+    # Do not pin player_client: yt-dlp maintains the default client set and
+    # rotates it as YouTube clamps clients down (SABR-only, PO-token, ...).
+    # A pinned set (previously default+mweb) goes stale and breaks extraction
+    # even when a current yt-dlp would work with its own defaults.
     if cookie_present:
         try:
             raw_cookie = COOKIE_FILE.read_text(encoding="utf-8", errors="ignore")
@@ -639,6 +641,33 @@ class ApiError(Exception):
         self.status, self.message = status, message
 
 
+def _has_downloadable_format(info: Optional[dict[str, Any]]) -> bool:
+    """True only if a real media format came back. When YouTube withholds
+    formats (SABR-only session, stale yt-dlp player JS, bot wall) the result
+    can still carry metadata plus storyboard images only -- that must count
+    as failure so the next strategy runs instead of a dead analyze result."""
+    if not info:
+        return False
+    if info.get("url"):
+        return True
+    if info.get("entries"):
+        return any(_has_downloadable_format(e) for e in info["entries"] if e)
+    return any(
+        fmt.get("url") and not _is_storyboard(fmt)
+        for fmt in info.get("formats") or []
+    )
+
+
+def youtube_strategies() -> tuple[bool, ...]:
+    """Cookie order for YouTube/YT Music extraction and download.
+
+    This server's datacenter IP gets YouTube's "sign in to confirm you're
+    not a bot" wall without account cookies, so try the saved session first
+    and only fall back to a cookie-less attempt if that fails.
+    """
+    return (True, False) if has_authenticated_youtube_cookies() else (False,)
+
+
 def extract_info_blocking(url: str, platform: str) -> dict[str, Any]:
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="analyze-", dir=WORK_DIR))
@@ -647,15 +676,22 @@ def extract_info_blocking(url: str, platform: str) -> dict[str, Any]:
         last_exc: Optional[Exception] = None
 
         if platform in ("youtube", "ytmusic"):
-            strategies = (False, True) if has_authenticated_youtube_cookies() else (False,)
-            for use_cookies in strategies:
+            for use_cookies in youtube_strategies():
                 try:
                     opts = base_ydl_opts(tmp, platform, use_cookies=use_cookies)
                     with yt_dlp.YoutubeDL(opts) as ydl:
                         candidate = ydl.extract_info(url, download=False)
-                    if candidate and (candidate.get("formats") or candidate.get("entries") or candidate.get("url")):
+                    if _has_downloadable_format(candidate):
                         info = candidate
                         break
+                    last_exc = RuntimeError(
+                        "Requested format is not available. "
+                        "YouTube returned no downloadable formats."
+                    )
+                    log.info(
+                        "YouTube extraction (account cookies=%s) returned no downloadable formats",
+                        use_cookies,
+                    )
                 except Exception as exc:
                     last_exc = exc
                     log.info("YouTube extraction (account cookies=%s) failed: %s", use_cookies, clean_error(exc)[:120])
@@ -688,6 +724,22 @@ def extract_info_blocking(url: str, platform: str) -> dict[str, Any]:
             raise ApiError(422, "This link is not supported or does not contain downloadable media.")
         if "no video" in low or "there is no video" in low:
             raise ApiError(422, "This post does not contain a downloadable video.")
+        if platform in ("youtube", "ytmusic") and any(
+            marker in low
+            for marker in (
+                "requested format is not available",
+                "no video formats",
+                "only images are available",
+                "challenge solving failed",
+                "nsig extraction failed",
+            )
+        ):
+            raise ApiError(
+                422,
+                "YouTube did not return downloadable formats for this link. "
+                "The downloader may need a yt-dlp update, or fresh YouTube "
+                "cookies imported on /admin.",
+            )
         if platform in ("youtube", "ytmusic") and any(
             marker in low for marker in ("sign in", "login", "cookies")
         ):
@@ -845,8 +897,7 @@ def run_download_blocking(job: Job, url: str, kind: str, platform: str, selector
         last_exc: Optional[Exception] = None
 
         if platform in ("youtube", "ytmusic"):
-            strategies = (False, True) if has_authenticated_youtube_cookies() else (False,)
-            for use_cookies in strategies:
+            for use_cookies in youtube_strategies():
                 try:
                     with new_downloader(job, kind, platform, selector, use_cookies=use_cookies) as ydl:
                         info = ydl.extract_info(url, download=True)

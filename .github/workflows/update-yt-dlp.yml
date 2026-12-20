@@ -1,0 +1,60 @@
+name: Update yt-dlp
+
+# YouTube rotates its player JS and client restrictions regularly; a stale
+# yt-dlp is what breaks YouTube extraction ("Requested format is not
+# available" / n-challenge failures). Bump the requirements floor weekly so
+# the Coolify rebuild (triggered by the app's GitHub auto-sync watcher)
+# always ships a current yt-dlp instead of a cached old layer.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-yt-dlp
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump yt-dlp floor to latest PyPI release
+        id: bump
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          with urllib.request.urlopen("https://pypi.org/pypi/yt-dlp/json", timeout=30) as res:
+              latest = json.load(res)["info"]["version"]
+
+          path = "requirements.txt"
+          text = open(path, encoding="utf-8").read()
+          new_text, count = re.subn(
+              r"(?m)^yt-dlp\[default\]>=.*$",
+              f"yt-dlp[default]>={latest}",
+              text,
+          )
+          if count != 1:
+              raise SystemExit(f"expected exactly one yt-dlp line, found {count}")
+          changed = new_text != text
+          if changed:
+              open(path, "w", encoding="utf-8").write(new_text)
+          print(f"latest yt-dlp: {latest}; changed: {changed}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={latest}\nchanged={str(changed).lower()}\n")
+          PY
+
+      - name: Commit and push
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add requirements.txt
+          git commit -m "chore: update yt-dlp to ${{ steps.bump.outputs.version }}"
+          git push

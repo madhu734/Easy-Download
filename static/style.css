@@ -181,3 +181,14 @@ h1 { font-size: clamp(34px, 7vw, 54px); line-height: 1.05; letter-spacing: -.035
   .bar i { width: 100%; opacity: .6; }
   .result { animation: none; }
 }
+
+/* Keep the app link separate from the media download controls. */
+.android-app, .app-copy, .android-app a { display:flex; align-items:center; }
+.android-app { justify-content:space-between; gap:16px; flex-wrap:wrap; margin:22px 2px 0; padding:18px 4px; border-top:1px solid #d6dce6; }
+.app-copy { gap:12px; }
+.app-copy strong { display:block; font-size:15px; }
+.app-copy small { display:block; font-size:12px; margin-top:2px; color:var(--ink-2); }
+.android-app a { justify-content:center; gap:8px; min-height:46px; padding:10px 18px; border-radius:13px; background:#205bcc; color:white; font-size:14px; font-weight:700; text-decoration:none; }
+.android-app a:hover { background:#1647a8; }
+.android-app a:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+@media(max-width:520px){ .android-app a { width:100%; } }

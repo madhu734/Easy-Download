@@ -223,3 +223,6 @@ body{background:radial-gradient(ellipse at 50% 10%,#e8eeff,transparent 64%),var(
 .sources{text-align:center;font-size:13px;line-height:2;color:#555f79;margin:18px 0 38px}
 .android-app{padding:22px 6px}.android-app a{background:var(--blue)}
 @media(max-width:520px){.sub{font-size:14px}.brand{margin-bottom:22px}.sources{margin-bottom:18px}.seg-btn{padding:10px 6px;font-size:13px}.topbar .wordmark{font-size:16px}}
+
+@font-face{font-family:"Plus Jakarta Sans";src:url(/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+.seg-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px}

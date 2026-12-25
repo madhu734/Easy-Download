@@ -1,4 +1,4 @@
-# Apun Ka Download
+# Easy Download
 
 Fast, minimalist media stream extractor for **YouTube**, **YouTube Music**, **Facebook**, **Instagram**, and **TikTok** powered by **FastAPI**, **FFmpeg**, and **yt-dlp**.
 
@@ -9,7 +9,7 @@ Fast, minimalist media stream extractor for **YouTube**, **YouTube Music**, **Fa
 
 ## Features
 - **Platform Auto-Detection**: Instant detection for YouTube, YT Music, Facebook, Instagram, and TikTok links.
-- **Smart YT Music Override**: Automatically switches to Studio Audio mode (`.m4a` lossless stream or `320kbps .mp3` with embedded album art & metadata).
+- **Smart YT Music Override**: Automatically switches to Studio Audio mode (`.m4a` audio stream or `320kbps .mp3` with embedded album art & metadata).
 - **Real-Time Kinetic Sync**: Live `[ wait, processing ]` kinetic wave animation synced with backend `yt-dlp` & `FFmpeg` stages.
 - **Direct SSL & Unlimited Connection Duration**: Served directly via Coolify's Traefik proxy with Let's Encrypt SSL (`readTimeout=0s`, `writeTimeout=0s`, `idleTimeout=0s`) and extended keep-alive so large downloads/uploads never time out.
-- **Auto-Deploy Pipeline**: Every push to `main` triggers `.github/workflows/deploy.yml` -> `/api/webhook/github` (plus a built-in 60s GitHub commit watcher fallback) to redeploy automatically on Coolify.
+- A signed GitHub push webhook delivers main branch updates directly to Coolify over HTTPS. Check GitHub webhook deliveries and the matching deployment commit in Coolify.

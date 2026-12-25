@@ -1,23 +1,9 @@
-name: Auto-Deploy to Coolify
-
+name: Check Easy Download health
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
-
+permissions: {}
 jobs:
-  trigger-coolify-deploy:
+  health:
     runs-on: ubuntu-latest
     steps:
-      - name: Notify Apun Ka Download Webhook on Coolify
-        if: github.event_name == 'push'
-        run: |
-          echo "Triggering auto-deploy for commit ${{ github.sha }}..."
-          curl -sS -X POST "https://download.tmadhu.me/api/webhook/github" \
-            -H "Content-Type: application/json" \
-            -d "{\"commit_sha\": \"${{ github.sha }}\", \"repo\": \"${{ github.repository }}\"}" || true
-
-      - name: Check live health
-        if: github.event_name == 'workflow_dispatch'
-        run: curl --fail-with-body --silent --show-error https://download.tmadhu.me/api/health
+      - run: curl --fail --silent --show-error --max-time 20 https://download.tmadhu.me/api/health > /dev/null

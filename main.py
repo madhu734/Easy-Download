@@ -1,4 +1,4 @@
-"""Apun Ka Download - single-container media extractor/downloader.
+"""Easy Download - single-container media extractor/downloader.
 
 FastAPI + yt-dlp (in-process) + FFmpeg (remux only for video, no re-encoding).
 Includes the yt-dlp BotGuard provider and persistent Netscape/JSON cookies.
@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import hashlib
 import hmac
 import json
 import logging
@@ -28,12 +27,12 @@ import httpx
 import yt_dlp
 from yt_dlp.plugins import load_all_plugins
 from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-log = logging.getLogger("apun")
+log = logging.getLogger("easy-download")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 # --------------------------------------------------------------------------- #
@@ -41,25 +40,20 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 # --------------------------------------------------------------------------- #
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-WORK_DIR = Path(os.getenv("WORK_DIR", "/tmp/apun-jobs"))
+WORK_DIR = Path(os.getenv("WORK_DIR", "/tmp/easy-download-jobs"))
 COOKIE_FILE = Path(os.getenv("COOKIE_FILE", str(BASE_DIR / "cookies" / "cookies.txt")))
 COOKIE_FILE.parent.mkdir(parents=True, exist_ok=True)
 JOB_TTL_SECONDS = int(os.getenv("JOB_TTL_SECONDS", str(15 * 60)))
 CLEANUP_INTERVAL_SECONDS = 60
 MAX_VIDEO_RES = int(os.getenv("MAX_VIDEO_RES", "1080"))
 
-# Coolify & GitHub Auto-Deploy / Cookie Persistence Config
-GITHUB_REPO = os.environ.get("GITHUB_REPO", "madhu734/apun-ka-download").strip()
-GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip()
+# Coolify cookie persistence
 COOLIFY_BASE_URL = os.environ.get("COOLIFY_BASE_URL", "http://140.238.160.99:8000/api/v1").strip()
 COOLIFY_API_TOKEN = os.environ.get("COOLIFY_API_TOKEN", "").strip()
 COOLIFY_APP_UUID = os.environ.get("COOLIFY_APP_UUID", "iruropwov7dpshz81pxprsxf").strip()
-TARGET_FQDN = os.environ.get("COOLIFY_DOMAIN", os.environ.get("TARGET_FQDN", "https://download.tmadhu.me")).strip()
-WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "").strip()
 
-BOOT_COMMIT_SHA: Optional[str] = None
-LAST_DEPLOY_TRIGGERED_SHA: Optional[str] = None
+BOOT_COMMIT_SHA = os.getenv("SOURCE_COMMIT", "")
 POT_SERVER_PROC: Optional[subprocess.Popen] = None
 
 PRIVATE_FB_MESSAGE = (
@@ -249,7 +243,7 @@ async def restore_cookies_from_coolify_env() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Auto-Deploy & POT Server Helpers
+# POT Server Helpers
 # --------------------------------------------------------------------------- #
 def start_pot_server() -> None:
     global POT_SERVER_PROC
@@ -266,71 +260,6 @@ def start_pot_server() -> None:
         log.info("Started bgutil-pot BotGuard PO Token server on 127.0.0.1:4416 (pid=%s)", POT_SERVER_PROC.pid)
     except Exception as exc:
         log.warning("Failed to start bgutil-pot server: %s", exc)
-
-
-async def fetch_latest_github_sha() -> Optional[str]:
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/commits/{GITHUB_BRANCH}"
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "ApunKaDownload-AutoSync/1.0",
-    }
-    gh_token = os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN", "").strip()
-    if gh_token:
-        headers["Authorization"] = f"Bearer {gh_token}"
-    try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            res = await client.get(url, headers=headers)
-            if res.status_code == 200:
-                return res.json().get("sha")
-    except Exception as exc:
-        log.debug("GitHub SHA check failed: %s", exc)
-    return None
-
-
-async def trigger_coolify_redeploy(reason: str = "github_push") -> Dict[str, Any]:
-    if not COOLIFY_API_TOKEN or not COOLIFY_APP_UUID:
-        return {"triggered": False, "reason": "Coolify credentials not configured"}
-
-    deploy_url = f"{COOLIFY_BASE_URL.rstrip('/')}/deploy"
-    headers = {
-        "Authorization": f"Bearer {COOLIFY_API_TOKEN}",
-        "Accept": "application/json",
-    }
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        res = await client.post(
-            deploy_url,
-            params={"uuid": COOLIFY_APP_UUID, "force": "false"},
-            headers=headers,
-        )
-        log.info("Coolify auto-deploy triggered (%s): HTTP %s", reason, res.status_code)
-        return {
-            "triggered": res.status_code < 400,
-            "status_code": res.status_code,
-            "reason": reason,
-        }
-
-
-async def github_auto_sync_watcher() -> None:
-    global BOOT_COMMIT_SHA, LAST_DEPLOY_TRIGGERED_SHA
-    await asyncio.sleep(2)
-    BOOT_COMMIT_SHA = await fetch_latest_github_sha()
-    log.info("Initialized GitHub Auto-Sync Watcher for %s@%s (SHA: %s)", GITHUB_REPO, GITHUB_BRANCH, BOOT_COMMIT_SHA)
-
-    while True:
-        await asyncio.sleep(180)
-        try:
-            latest_sha = await fetch_latest_github_sha()
-            if not latest_sha:
-                continue
-            if BOOT_COMMIT_SHA is None:
-                BOOT_COMMIT_SHA = latest_sha
-                continue
-            if latest_sha != BOOT_COMMIT_SHA and latest_sha != LAST_DEPLOY_TRIGGERED_SHA:
-                log.info("New commit detected on %s: %s (was %s)", GITHUB_REPO, latest_sha[:7], BOOT_COMMIT_SHA[:7])
-                LAST_DEPLOY_TRIGGERED_SHA = latest_sha
-                await trigger_coolify_redeploy(reason=f"auto_watcher:{latest_sha[:7]}")
-        except Exception as exc:
-            log.debug("Auto-sync watcher error: %s", exc)
 
 
 # --------------------------------------------------------------------------- #
@@ -980,9 +909,8 @@ async def lifespan(_: FastAPI):
     # Load providers before concurrent yt-dlp requests can try to register them.
     load_all_plugins()
     janitor = asyncio.create_task(cleanup_loop())
-    watcher = asyncio.create_task(github_auto_sync_watcher())
     log.info(
-        "Apun Ka Download ready. yt-dlp %s, ffmpeg=%s, bgutil-pot=%s",
+        "Easy Download ready. yt-dlp %s, ffmpeg=%s, bgutil-pot=%s",
         yt_dlp.version.__version__,
         bool(shutil.which("ffmpeg")),
         bool(shutil.which("bgutil-pot")),
@@ -991,7 +919,6 @@ async def lifespan(_: FastAPI):
         yield
     finally:
         janitor.cancel()
-        watcher.cancel()
         if POT_SERVER_PROC and POT_SERVER_PROC.poll() is None:
             POT_SERVER_PROC.terminate()
         shutil.rmtree(WORK_DIR, ignore_errors=True)
@@ -1000,7 +927,7 @@ async def lifespan(_: FastAPI):
 # --------------------------------------------------------------------------- #
 # API
 # --------------------------------------------------------------------------- #
-app = FastAPI(title="Apun Ka Download", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="Easy Download", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 class AnalyzeRequest(BaseModel):
@@ -1131,43 +1058,6 @@ async def get_file(job_id: str, background: BackgroundTasks) -> FileResponse:
         media_type=media_types.get(job.file.suffix.lower(), "application/octet-stream"),
         filename=job.filename,
     )
-
-
-# --------------------------------------------------------------------------- #
-# GitHub Webhook & Auto-Deploy Endpoint
-# --------------------------------------------------------------------------- #
-@app.post("/api/webhook/github")
-async def github_webhook_deploy(
-    request: Request,
-    x_hub_signature_256: Optional[str] = Header(default=None),
-) -> dict[str, Any]:
-    raw_body = await request.body()
-    if WEBHOOK_SECRET and x_hub_signature_256:
-        expected = "sha256=" + hmac.new(
-            WEBHOOK_SECRET.encode("utf-8"), raw_body, hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, x_hub_signature_256):
-            raise HTTPException(status_code=401, detail="Invalid webhook signature.")
-
-    payload: dict[str, Any] = {}
-    try:
-        payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
-    except Exception:
-        pass
-
-    latest_sha = await fetch_latest_github_sha()
-    pushed_sha = payload.get("after") or payload.get("commit_sha") or latest_sha
-
-    global LAST_DEPLOY_TRIGGERED_SHA
-    if pushed_sha:
-        LAST_DEPLOY_TRIGGERED_SHA = pushed_sha
-
-    result = await trigger_coolify_redeploy(reason=f"webhook:{str(pushed_sha)[:7]}")
-    return {
-        "status": "ok",
-        "auto_deploy": result,
-        "commit_sha": pushed_sha,
-    }
 
 
 # --------------------------------------------------------------------------- #

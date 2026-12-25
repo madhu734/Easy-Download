@@ -5,35 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#F2F4F8">
-  <title>Apun Ka Download</title>
+  <meta property="og:site_name" content="Easy Download">
+  <meta property="og:title" content="Easy Download — Save video and audio">
+  <title>Easy Download</title>
   <meta name="description" content="Fast direct-stream downloader for YouTube, YT Music, Facebook, Instagram and TikTok.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111318'/%3E%3Cpath d='M32 14v22m0 0-9-9m9 9 9-9M16 46h32' fill='none' stroke='%233D7EFF' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=android-1">
+  <link rel="stylesheet" href="/style.css?v=easy-2">
 </head>
 <body>
+  <div class="topbar"><nav aria-label="Main"><a class="wordmark" href="/"><svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#225fe6"/><path d="M10 26v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2M20 10v13 M13.5 16.5 20 23l6.5-6.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Easy Download</a><div class="links"><a href="https://share.tmadhu.me">Easy Share <span aria-hidden="true">↗</span></a><button class="how" type="button" onclick="document.getElementById('help').showModal()" aria-label="How it works"><span aria-hidden="true">?</span><b>How it works</b></button></div></nav></div><dialog id="help" aria-labelledby="help-title"><form method="dialog"><button aria-label="Close help">×</button></form><h2 id="help-title">How it works</h2><h3>1. Paste a public link</h3><p>Use a video or track you have permission to download from YouTube, YouTube Music, Facebook, Instagram or TikTok.</p><h3>2. Pick your format</h3><p>Choose video or audio and select Fetch. Available qualities depend on the original media.</p><h3>3. Save your file</h3><p>Select an option to prepare the file, then save it to your device. For private or unavailable links, try a different public link.</p></dialog>
   <main class="wrap">
     <header class="brand">
-      <h1>Apun Ka Download</h1>
-      <p class="sub">Paste a link, pick a quality, and get the file straight from the source.</p>
+      <h1>Save video <em>&amp; audio.</em></h1>
+      <p class="sub">Paste a public link and choose your format and quality.</p>
     </header>
 
     <section class="panel" aria-label="Downloader">
       <div class="seg" role="tablist" aria-label="Download type" id="modeToggle">
         <button type="button" role="tab" class="seg-btn is-active" data-mode="video" aria-selected="true">
-          <span aria-hidden="true">🎬</span> Video
+          <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg></span> Video
         </button>
         <button type="button" role="tab" class="seg-btn" data-mode="audio" aria-selected="false">
-          <span aria-hidden="true">🎵</span> Audio Only
+          <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></span> Audio only
         </button>
       </div>
 
       <form class="field" id="urlForm" autocomplete="off">
         <div class="input-wrap">
           <input id="urlInput" type="text" inputmode="url" enterkeyhint="go" spellcheck="false"
-                 autocapitalize="off" autocorrect="off" placeholder="Paste a YouTube, Facebook, Instagram or TikTok link"
+                 autocapitalize="off" autocorrect="off" placeholder="Paste a media link here"
                  aria-label="Media link">
           <button type="button" id="pasteBtn" class="icon-btn" title="Paste from clipboard" aria-label="Paste from clipboard">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -50,6 +53,7 @@
       <div class="msg msg-error" id="error" role="alert" hidden></div>
     </section>
 
+    <p class="sources">YouTube &nbsp; · &nbsp; YouTube Music &nbsp; · &nbsp; Facebook &nbsp; · &nbsp; Instagram &nbsp; · &nbsp; TikTok</p>
     <section class="proc" id="proc" aria-live="polite" hidden>
       <div class="kinetic" id="kinetic"></div>
       <div class="bar" aria-hidden="true"><i></i></div>

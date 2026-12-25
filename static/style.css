@@ -192,3 +192,34 @@ h1 { font-size: clamp(34px, 7vw, 54px); line-height: 1.05; letter-spacing: -.035
 .android-app a:hover { background:#1647a8; }
 .android-app a:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
 @media(max-width:520px){ .android-app a { width:100%; } }
+
+.topbar{border-bottom:1px solid var(--line);background:#fff}
+.topbar nav,.wordmark,.links,.how{display:flex;align-items:center}
+.topbar nav{max-width:1144px;padding:0 32px;margin:auto;height:78px;justify-content:space-between}
+.topbar a{text-decoration:none;color:inherit}
+.wordmark{font-size:21px;letter-spacing:-.95px;font-weight:800;gap:10px}
+.links{gap:30px;color:#4c5268;font-size:14px;font-weight:650}
+.links a:hover,.how:hover{color:var(--blue)}
+.how{font:inherit;color:inherit;gap:7px;border:none;background:none;padding:10px 0;cursor:pointer}
+.how span{display:grid;place-items:center;border:1.6px solid currentColor;border-radius:50%;width:19px;height:19px;font-size:12px}
+#help{color:#181a31;border:none;border-radius:24px;padding:30px;width:min(440px,90vw);box-shadow:0 28px 120px #10113833}
+#help::backdrop{background:#19183970;backdrop-filter:blur(4px)}
+#help h2{margin:0 0 24px;font-size:24px;letter-spacing:-.8px}
+#help h3{font-size:16px;margin:18px 0 5px}
+#help p{font-size:14px;color:#53596c;line-height:1.65;margin:0}
+#help button{float:right;border:0;border-radius:50%;background:#f1f2fa;color:#393955;width:34px;height:34px;font:24px/1 sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:650px){.topbar nav{padding:0 18px;height:66px}.wordmark{font-size:18px;gap:7px}.wordmark svg{width:31px;height:31px}.links{gap:16px;font-size:12px}.how b{display:none}.how span{height:22px;width:22px}.how{padding:9px 0 9px 3px}}
+@media(max-width:380px){.wordmark{font-size:16px}.links{gap:9px;font-size:11px}.topbar nav{padding:0 12px}}
+
+:root{--blue:#225fe6;--bg:#f5f7fd;--ink:#171c36;--line:#e0e5f1}
+body{background:radial-gradient(ellipse at 50% 10%,#e8eeff,transparent 64%),var(--bg)}
+.wrap{max-width:840px;padding-top:clamp(42px,10vh,104px)}
+.brand{margin-bottom:36px}
+.brand h1{font-size:clamp(34px,5.6vw,56px);letter-spacing:-.055em;margin-bottom:15px;line-height:1.18}
+.brand em{font-style:normal;color:var(--blue)}
+.panel{padding:clamp(16px,3vw,28px);box-shadow:0 12px 40px #233e8e0c,0 2px 6px #28338305;border-radius:24px}
+.seg-btn span{display:flex;align-items:center}.seg{margin-bottom:18px}
+.sources{text-align:center;font-size:13px;line-height:2;color:#555f79;margin:18px 0 38px}
+.android-app{padding:22px 6px}.android-app a{background:var(--blue)}
+@media(max-width:520px){.sub{font-size:14px}.brand{margin-bottom:22px}.sources{margin-bottom:18px}.seg-btn{padding:10px 6px;font-size:13px}.topbar .wordmark{font-size:16px}}

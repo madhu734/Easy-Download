@@ -331,6 +331,16 @@
     }
   });
 
+  el.toggle.addEventListener("keydown", (event) => {
+    if (state.busy || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...el.toggle.querySelectorAll(".seg-btn")];
+    const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+      : (tabs.indexOf(event.target) + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length;
+    tabs[index].focus();
+    tabs[index].click();
+  });
+
   el.toggle.addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
     if (!btn || state.busy || btn.dataset.mode === state.mode) return;
